@@ -1,0 +1,268 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>My City Assistant — Chatbot</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      padding: 20px;
+      max-width: 800px;
+      margin: 0 auto;
+      background-color: #f8f9fa;
+    }
+    header {
+      background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+      color: white;
+      padding: 20px;
+      border-radius: 8px;
+      text-align: center;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    }
+    h1 {
+      margin: 0;
+      font-size: 2rem;
+    }
+    .subtitle {
+      font-size: 1.1rem;
+      opacity: 0.9;
+      margin-top: 8px;
+    }
+    .chat-container {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 70vh;
+    }
+    .chat-messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .message {
+      max-width: 80%;
+      padding: 12px 16px;
+      border-radius: 18px;
+      line-height: 1.4;
+    }
+    .user-message {
+      align-self: flex-end;
+      background: #2575fc;
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+    .bot-message {
+      align-self: flex-start;
+      background: #e9ecef;
+      color: #333;
+      border-bottom-left-radius: 4px;
+    }
+    .suggestions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .suggestion {
+      background: #f1f3f5;
+      border: 1px solid #dee2e6;
+      border-radius: 20px;
+      padding: 6px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .suggestion:hover {
+      background: #2575fc;
+      color: white;
+      border-color: #2575fc;
+    }
+    .chat-input {
+      display: flex;
+      padding: 15px;
+      border-top: 1px solid #eee;
+      background: white;
+    }
+    .chat-input input {
+      flex: 1;
+      padding: 12px 15px;
+      border: 1px solid #ddd;
+      border-radius: 24px;
+      font-family: inherit;
+      font-size: 1rem;
+      outline: none;
+    }
+    .chat-input input:focus {
+      border-color: #2575fc;
+      box-shadow: 0 0 0 2px rgba(37, 117, 252, 0.2);
+    }
+    .chat-input button {
+      background: #2575fc;
+      color: white;
+      border: none;
+      border-radius: 24px;
+      padding: 12px 20px;
+      margin-left: 10px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .chat-input button:hover {
+      background: #1c6de9;
+    }
+    .complaint-id-input {
+      margin: 15px 0;
+      padding: 15px;
+      background: #e7f1ff;
+      border-radius: 8px;
+      border: 1px solid #d0e1ff;
+    }
+    .complaint-id-input label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 600;
+      color: #444;
+    }
+    .complaint-id-input input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 1rem;
+      box-sizing: border-box;
+    }
+    .welcome-message {
+      text-align: center;
+      padding: 20px;
+      color: #6c757d;
+    }
+    @media (max-width: 600px) {
+      .chat-container {
+        height: 80vh;
+      }
+      .message {
+        max-width: 90%;
+      }
+      .chat-input {
+        flex-direction: column;
+        gap: 10px;
+      }
+      .chat-input input {
+        margin-left: 0;
+      }
+      .chat-input button {
+        margin-left: 0;
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>My City Assistant</h1>
+    <p class="subtitle">Chat with our AI assistant to track your complaints</p>
+  </header>
+
+  <div class="complaint-id-input">
+    <label for="complaintId">Your Complaint ID:</label>
+    <input type="text" id="complaintId" placeholder="Enter your complaint ID to get started...">
+  </div>
+
+  <div class="chat-container">
+    <div class="chat-messages" id="chatMessages">
+      <div class="message bot-message">
+        <p>Hello! I'm the My City assistant. I can help you track your civic complaints.</p>
+        <p>Please enter your complaint ID above, then ask me about its status!</p>
+      </div>
+    </div>
+    <div class="chat-input">
+      <input type="text" id="userInput" placeholder="Type your message here..." />
+      <button id="sendButton">Send</button>
+    </div>
+  </div>
+
+  <script>
+    const chatMessages = document.getElementById('chatMessages');
+    const userInput = document.getElementById('userInput');
+    const sendButton = document.getElementById('sendButton');
+    const complaintIdInput = document.getElementById('complaintId');
+
+    function addMessage(text, isUser = false, suggestions = []) {
+      const messageDiv = document.createElement('div');
+      messageDiv.className = `message ${isUser ? 'user-message' : 'bot-message'}`;
+      
+      const messageContent = document.createElement('p');
+      messageContent.textContent = text;
+      messageDiv.appendChild(messageContent);
+      
+      if (suggestions.length > 0) {
+        const suggestionsDiv = document.createElement('div');
+        suggestionsDiv.className = 'suggestions';
+        
+        suggestions.forEach(suggestion => {
+          const suggestionBtn = document.createElement('div');
+          suggestionBtn.className = 'suggestion';
+          suggestionBtn.textContent = suggestion;
+          suggestionBtn.addEventListener('click', () => {
+            userInput.value = suggestion;
+            sendMessage();
+          });
+          suggestionsDiv.appendChild(suggestionBtn);
+        });
+        
+        messageDiv.appendChild(suggestionsDiv);
+      }
+      
+      chatMessages.appendChild(messageDiv);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    async function sendMessage() {
+      const message = userInput.value.trim();
+      const complaintId = complaintIdInput.value.trim();
+      
+      if (!message) return;
+      
+      addMessage(message, true);
+      userInput.value = '';
+      
+      try {
+        const response = await fetch('/api/chatbot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message, id: complaintId })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+          addMessage(data.reply, false, data.suggestions || []);
+        } else {
+          addMessage(`Sorry, I encountered an error: ${data.error || 'Unknown error'}`);
+        }
+      } catch (error) {
+        addMessage(`Sorry, I'm having trouble connecting. Please try again.`);
+        console.error('Chatbot error:', error);
+      }
+    }
+
+    sendButton.addEventListener('click', sendMessage);
+    userInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') sendMessage();
+    });
+
+    // Add welcome message
+    window.addEventListener('load', () => {
+      userInput.focus();
+    });
+  </script>
+</body>
+</html>
